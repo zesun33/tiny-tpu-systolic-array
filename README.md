@@ -2,28 +2,26 @@
 
 <!-- BEGIN GENERATED PROJECT GUIDE -->
 
-## Purpose and first steps
+## Signed INT8 systolic array
 
-Trace signed matrix products through a 2×2 systolic array.
+Model signed matrix multiplication with nearest-neighbor forwarding and output-stationary accumulation.
 
-**Who it is for:** Hardware learners studying matrix-multiplication dataflow and PE timing.
+The timing model checks skew and drain behavior against direct multiplication and detects four injected faults.
 
-**First task:** Trace operand skew by hand and run the 2×2 model.
+The software models agree on 144 products at 2×2 and 23 each at 4×4 and 8×8. The SystemVerilog monitor runs on replayed vectors. RTL implementation remains open.
 
-**What to expect:** A 144-transaction exercise with independent larger software comparisons.
+[Wavefront timing and interface](ARCHITECTURE.md)
 
-**Current scope:** The software model and learner bench cover signed operands and output validity. The hardware implementation is open.
-
-**Start here:** [Systolic dataflow proposal](ARCHITECTURE.md).
+Run `python3 -B tests/model.py --trace` to inspect operand movement and partial sums by clock.
 
 **Related projects:** [cim-bit-serial-pe](https://github.com/zesun33/cim-bit-serial-pe), [cuda-gemm-optimization](https://github.com/zesun33/cuda-gemm-optimization).
 
 [Choose another project](https://github.com/zesun33/personal-projects/blob/main/GETTING_STARTED.md).
 <!-- END GENERATED PROJECT GUIDE -->
 
-## Draw a signed 2×2 matrix product
+## Wavefront timing
 
-Read the [wavefront and timing contract](ARCHITECTURE.md). Predict when the last product reaches the lower-right PE, then inspect the per-clock partial sums. The [software tests](tests/model.py) compare direct matrix multiplication against explicit nearest-neighbor forwarding.
+The [cycle contract](ARCHITECTURE.md) specifies when each operand pair meets. A direct matrix multiplication checks the [forwarding model](tests/model.py) independently. The 2×2 array needs four compute edges, including the final drain.
 
 ```bash
 python3 -B tests/model.py --trace
@@ -32,15 +30,18 @@ python3 -B tests/model.py --trace
 
 Python 3.9+ is enough for 144 small products and 23 each at 4×4 and 8×8. Missing skew, an early drain, transposition and a narrow accumulator must each change an expected result.
 
-## Write and check your first implementation
+## Verify the transaction interface
 
 Place [hw-ml-tutorials](https://github.com/zesun33/hw-ml-tutorials) next to this repository for the shared SystemVerilog testbench. Run from this directory using Bash and Podman, or set `CONTAINER_RUNTIME=docker`. For a different checkout path, set `TUTORIALS_DIR` for the first command and adjust the runner path below. Set `ARRAY_DIR` to this repository's absolute path when calling the runner directly from a non-sibling checkout.
 
 ```bash
 ./scripts/verify.sh --bench
-../hw-ml-tutorials/scripts/lab.sh array --rtl
 ```
 
-`--bench` validates the monitor with a file-driven replay and injected faults, independently of your design. `--rtl` compiles your starter under `rtl/` and fails with `STUDENT_RTL_PENDING` until you replace the marker with your own implementation. Run it again after each change. Inspect the first mismatching transaction in the saved log and waveform under `work/`. The [course instructions](https://github.com/zesun33/hw-ml-tutorials/tree/main/courses/university-asic) explain how to keep manual and agent-assisted experiments separate.
+The monitor replays known transactions and rejects injected faults. The files in `rtl/` define ports and intentionally stop at `STUDENT_RTL_PENDING` until functional RTL is supplied. The [implementation workflow](https://github.com/zesun33/hw-ml-tutorials/tree/main/courses/university-asic) uses the same vectors for independent implementations.
 
-The models and testbench are teaching tools. Your RTL, synthesis, layout and physical measurements remain open.
+After implementing the datapath, run the corresponding RTL check and inspect the simulation log and waveform under `work/`.
+
+```bash
+../hw-ml-tutorials/scripts/lab.sh array --rtl
+```
